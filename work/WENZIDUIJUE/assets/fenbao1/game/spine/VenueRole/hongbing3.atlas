@@ -1,0 +1,16 @@
+hongbing3.png
+size:128,64
+filter:Linear,Linear
+pma:true
+scale:0.5
+Yshou
+bounds:2,2,17,23
+rotate:90
+Zshou
+bounds:76,34,17,23
+shenti
+bounds:2,21,41,36
+offsets:0,0,41,38
+tou
+bounds:45,26,29,31
+offsets:0,1,30,32

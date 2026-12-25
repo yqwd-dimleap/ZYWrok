@@ -1,0 +1,16 @@
+﻿# Cocos Creator 生成/本地文件
+library/
+temp/
+build/
+profiles/
+node_modules/
+native/
+preview-template/
+.creator/
+
+# 系统/编辑器文件
+.DS_Store
+Thumbs.db
+*.log
+
+docs/

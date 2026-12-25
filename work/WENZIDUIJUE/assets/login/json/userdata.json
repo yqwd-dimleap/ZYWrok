@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Flame Knight",
+    "level": 15,
+    "currentExp": 3200,
+    "totalExp": 5000,
+    "currentHp": 780,
+    "totalHp": 1000
+  },
+  {
+    "name": "Frost Mage",
+    "level": 22,
+    "currentExp": 8900,
+    "totalExp": 12000,
+    "currentHp": 540,
+    "totalHp": 800
+  },
+  {
+    "name": "Shadow Assassin",
+    "level": 8,
+    "currentExp": 1500,
+    "totalExp": 3000,
+    "currentHp": 420,
+    "totalHp": 600
+  },
+  {
+    "name": "Holy Priest",
+    "level": 30,
+    "currentExp": 15600,
+    "totalExp": 20000,
+    "currentHp": 950,
+    "totalHp": 1200
+  },
+  {
+    "name": "Thunder Warrior",
+    "level": 12,
+    "currentExp": 2800,
+    "totalExp": 4500,
+    "currentHp": 1100,
+    "totalHp": 1500
+  }
+]

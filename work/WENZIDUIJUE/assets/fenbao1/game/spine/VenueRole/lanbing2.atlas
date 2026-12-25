@@ -1,0 +1,14 @@
+lanbing2.png
+size:128,64
+filter:Linear,Linear
+pma:true
+scale:0.5
+Yshou
+bounds:2,2,20,22
+rotate:90
+Zshou
+bounds:26,6,9,16
+shenti
+bounds:2,24,33,38
+tou
+bounds:37,31,32,31

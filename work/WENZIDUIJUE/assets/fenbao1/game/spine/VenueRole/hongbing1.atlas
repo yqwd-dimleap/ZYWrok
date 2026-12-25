@@ -1,0 +1,14 @@
+hongbing1.png
+size:128,64
+filter:Linear,Linear
+pma:true
+scale:0.5
+Yshou
+bounds:2,12,47,44
+Zshou
+bounds:51,2,15,19
+rotate:90
+shenti
+bounds:51,19,30,37
+tou
+bounds:83,26,31,30

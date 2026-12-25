@@ -1,0 +1,158 @@
+// 适用于 Cocos Creator 3.8 sp.Skeleton 的红色描边 + 白色闪烁效果
+CCEffect %{
+  techniques:
+  - name: spine-red-outline-flash
+    passes:
+    - vert: spine-fx-vs:vert
+      frag: spine-outline-fs:frag
+      embeddedMacros: { OUTLINE_PASS: true }
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      rasterizerState:
+        cullMode: none
+      properties:
+        alphaThreshold: { value: 0.5 }
+        outlineColor: { value: [1.0, 0.05, 0.03, 1.0], editor: { type: color } }
+        outlineCenter: { value: [0.0, 0.0] }
+        outlineScale: { value: 1.035 }
+    - vert: spine-fx-vs:vert
+      frag: spine-main-fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      rasterizerState:
+        cullMode: none
+      properties:
+        alphaThreshold: { value: 0.5 }
+        flashColor: { value: [1.0, 1.0, 1.0, 1.0], editor: { type: color } }
+        flashIntensity: { value: 0.0 }
+}%
+
+CCProgram spine-fx-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 v_light;
+  out vec2 uv0;
+
+  #if TWO_COLORED
+    in vec4 a_color2;
+    out vec4 v_dark;
+  #endif
+
+  uniform Outline {
+    vec4 outlineColor;
+    vec2 outlineCenter;
+    float outlineScale;
+  };
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1.0);
+
+    #if OUTLINE_PASS
+      pos.xy = outlineCenter + (pos.xy - outlineCenter) * outlineScale;
+    #endif
+
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+
+    pos = cc_matViewProj * pos;
+    uv0 = a_texCoord;
+    v_light = a_color;
+
+    #if TWO_COLORED
+      v_dark = a_color2;
+    #endif
+
+    return pos;
+  }
+}%
+
+CCProgram spine-outline-fs %{
+  precision highp float;
+  #include <builtin/internal/alpha-test>
+
+  in vec4 v_light;
+  in vec2 uv0;
+
+  #if TWO_COLORED
+    in vec4 v_dark;
+  #endif
+
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+
+  uniform Outline {
+    vec4 outlineColor;
+    vec2 outlineCenter;
+    float outlineScale;
+  };
+
+  vec4 frag () {
+    float textureAlpha = texture(cc_spriteTexture, uv0).a;
+    vec4 o = vec4(outlineColor.rgb, outlineColor.a * textureAlpha * v_light.a);
+    ALPHA_TEST(o);
+    return o;
+  }
+}%
+
+CCProgram spine-main-fs %{
+  precision highp float;
+  #include <builtin/internal/alpha-test>
+
+  in vec4 v_light;
+  in vec2 uv0;
+
+  #if TWO_COLORED
+    in vec4 v_dark;
+  #endif
+
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+
+  uniform Flash {
+    vec4 flashColor;
+    float flashIntensity;
+  };
+
+  vec4 frag () {
+    vec4 o = vec4(1.0, 1.0, 1.0, 1.0);
+    vec4 texColor = texture(cc_spriteTexture, uv0);
+
+    #if TWO_COLORED
+      o.a = texColor.a * v_light.a;
+      o.rgb = ((texColor.a - 1.0) * v_dark.a + 1.0 - texColor.rgb) * v_dark.rgb + texColor.rgb * v_light.rgb;
+    #else
+      o *= texColor;
+      o *= v_light;
+    #endif
+
+    float whiteMix = clamp(flashIntensity * flashColor.a, 0.0, 1.0);
+
+    o.rgb = mix(o.rgb, flashColor.rgb, whiteMix);
+
+    ALPHA_TEST(o);
+    return o;
+  }
+}%
