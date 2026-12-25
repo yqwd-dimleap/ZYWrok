@@ -3,7 +3,6 @@ library/
 temp/
 build/
 profiles/
-node_modules/
 native/
 preview-template/
 .creator/
