@@ -1,5 +1,4 @@
 ﻿import { _decorator, Button, Component, error, Label, Node, Sprite, SpriteFrame } from 'cc';
-import { PawnConfig } from './GameModel';
 import { KaiPaiModel, RandomCardData } from './KaiPaiModel';
 import { PawnModel } from './PawnModel';
 import MsgMgr from 'db://assets/script/Message/MsgMgr';
@@ -63,12 +62,13 @@ export class xzkaipaiitem extends Component {
       })
       // target_hero_id → PawnZType 后取兵种图标
       const zType = KaiPaiModel.targetHeroToZType(_randomcarddata.target_hero_id);
-      const img = PawnConfig[zType] ? PawnConfig[zType].img : '';
+      const heroData = PawnModel.Self().getPawnHeroDataData(zType);
+      const img = heroData ? heroData.img : '';
       this.labnum.string = KaiPaiModel.Self().getXZCardNumDes(_randomcarddata);
-      // PawnModel.Self().loadBingIamge(img, (spr: SpriteFrame) => {
-      //   // 防止异步回调覆盖已被复用的卡牌图标
-      //   if (this.icon && this.icon.isValid && this.mycardid === cardId) this.icon.spriteFrame = spr;
-      // });
+      PawnModel.Self().loadBingIamge(img, (spr: SpriteFrame) => {
+        // 防止异步回调覆盖已被复用的卡牌图标
+        if (this.icon && this.icon.isValid && this.mycardid === cardId) this.icon.spriteFrame = spr;
+      });
     } else {
       console.error(`${this.node.name}获取随机卡牌数据错误，错误id${cardId}`);
     }

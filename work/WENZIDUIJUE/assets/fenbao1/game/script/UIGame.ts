@@ -91,6 +91,8 @@ export class UIGame extends BaseView {
     this.EventList.push({ msgenum: GameMsgType.clickCFTGCFAd, eventCb: this.onCFTGCFAdFree.bind(this) });
     this.EventList.push({ msgenum: GameMsgType.closeUIBattleOver, eventCb: this.onBattleOverClosed.bind(this) });
     this.model = GameModel.Self();
+    PawnModel.Self().initPawnHero();
+    PawnModel.Self().initBullet();
     this.kaiPai = KaiPaiModel.Self();
     this.kaiPai.initData(); // 打开对局前初始化随机卡数据
   }

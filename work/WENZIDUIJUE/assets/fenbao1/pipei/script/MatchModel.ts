@@ -1,4 +1,4 @@
-﻿import { _decorator } from 'cc';
+import { _decorator } from 'cc';
 import BaseModel from 'db://assets/script/Base/BaseModel';
 
 /**
@@ -6,8 +6,8 @@ import BaseModel from 'db://assets/script/Base/BaseModel';
  */
 export class MatchModel extends BaseModel {
     /** 匹配参数 */
-    private _minSearchTime: number = 2;
-    private _maxSearchTime: number = 4;
+    private _minSearchTime: number = 4;
+    private _maxSearchTime: number = 8;
     private _opponentPool: MatchOpponent[] = [
         { id: 'opp_001', name: '张伟', tier: '青铜', headId: 1, rankScore: 100, deckPreview: ['火球', '盾卫', '刺客'] },
         { id: 'opp_002', name: '王芳', tier: '白银', headId: 2, rankScore: 200, deckPreview: ['冰霜', '弓手', '治疗'] },

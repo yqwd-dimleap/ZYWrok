@@ -1,4 +1,4 @@
-﻿import { _decorator, Color, Material, Node, sp, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
+﻿import { _decorator, Color, Material, Node, sp, SpriteFrame, Tween, tween, UITransform, Vec2, Vec3 } from 'cc';
 import BaseModel from 'db://assets/script/Base/BaseModel';
 import ResMgr, { BundleType } from 'db://assets/script/Message/ResMgr';
 import { PawnMsgType } from './GameMsgEnum';
@@ -61,7 +61,13 @@ export enum PawnAttackNamneType {
   move_df = "walk2"
 }
 
-const MOVE_SPEED_PER_SECOND = 60;
+const PAWN_HERO_ID_BY_TYPE: Record<number, number> = {
+  0: 1,
+  1: 4,
+  2: 3,
+  3: 2,
+  4: 24,
+};
 const PAWN_FLASH_FRAME_COUNT = 2;
 const PAWN_EFFECT_MATERIAL_URL = 'game/material/PawnSpineEffect';
 
@@ -77,24 +83,31 @@ export class PawnModel extends BaseModel {
   /**所有子弹数据 */
   private bullteData: Record<number, BullteData> = {};
 
-  /**初始化数据 */
-  public initData() {
-    if (Object.keys(this.pawnheroData).length <= 0) {
-      const _herodata = LoginData.Self.GetJsonData<PawnHeroData[]>(LoginJsonData.hero);
-      if (!_herodata) return;
-      for (let i = 0; i < _herodata.length; i++) {
-        const _data = _herodata[i];
-        this.pawnheroData[_data.hero_id] = _data;
-      }
-    }
+  /** 初始化小兵与子弹配置数据 */
+  public initData(): void {
+    this.initPawnHero();
+    this.initBullet();
+  }
 
-    if (Object.keys(this.bullteData).length <= 0) {
-      const _bulletdata = LoginData.Self.GetJsonData<BullteData[]>(LoginJsonData.bullet);
-      if (!_bulletdata) return;
-      for (let i = 0; i < _bulletdata.length; i++) {
-        const _data = _bulletdata[i];
-        this.bullteData[_data.bullet_id] = _data;
-      }
+  /** 初始化小兵配置数据 */
+  public initPawnHero(): void {
+    if (Object.keys(this.pawnheroData).length > 0) return;
+    const heroData = LoginData.Self.GetJsonData<PawnHeroData[]>(LoginJsonData.hero);
+    if (!heroData) return;
+    for (let i = 0; i < heroData.length; i++) {
+      const data = heroData[i];
+      this.pawnheroData[data.hero_id] = data;
+    }
+  }
+
+  /** 初始化子弹配置数据 */
+  public initBullet(): void {
+    if (Object.keys(this.bullteData).length > 0) return;
+    const bulletData = LoginData.Self.GetJsonData<BullteData[]>(LoginJsonData.bullet);
+    if (!bulletData) return;
+    for (let i = 0; i < bulletData.length; i++) {
+      const data = bulletData[i];
+      this.bullteData[data.bullet_id] = data;
     }
   }
 
@@ -115,6 +128,19 @@ export class PawnModel extends BaseModel {
     ResMgr.fenbaoLoad_Spine('game/spine/RemoteAttack/' + bulletId, (success: boolean, data: sp.SkeletonData) => {
       callback(success ? data : null);
     }, BundleType.fenbao1);
+  }
+
+  /**
+   * 加载小兵image
+   * @param url 
+   * @param cb 
+   */
+  public async loadBingIamge(url: string, cb: Function) {
+    await ResMgr.fenbaoLoad_Image("game/image/bing/" + url, (issuess: boolean, imge: SpriteFrame) => {
+      if (issuess) {
+        cb && cb(imge);
+      }
+    }, BundleType.fenbao1)
   }
 
   /** 战斗单元视图只负责绑定 Skeleton，资源加载与效果均由 PawnModel 管理。 */
@@ -386,7 +412,7 @@ export class PawnModel extends BaseModel {
     const distance = direction.length();
     if (distance <= 0.001) return;
     direction.multiplyScalar(1 / distance);
-    const step = pawn.moveSpeed * MOVE_SPEED_PER_SECOND * dt;
+    const step = pawn.moveSpeed * dt;
     const next = pawn.pos.clone().add(direction.multiplyScalar(step));
     const halfWidth = mapWidth / 2 - pawn.radius;
     const halfHeight = mapHeight / 2 - pawn.radius;
@@ -558,6 +584,24 @@ export class PawnModel extends BaseModel {
       unit.view.setPosition(unit.pos.x, unit.pos.y, 0);
     }
   }
+
+  /**
+     * 获取对应小兵英雄数据
+     * @param id 下标
+     */
+  public getPawnHeroDataData(type: number): PawnHeroData | null {
+    const heroId = PAWN_HERO_ID_BY_TYPE[type];
+    if (heroId === undefined) return null;
+    return this.pawnheroData[heroId] || null;
+  }
+
+  /**
+     * 获取对应子弹数据
+     * @param id 下标
+     */
+  public getBulletDataData(bulletId: number): BullteData | null {
+    return this.bullteData[bulletId] || null;
+  }
 }
 
 export interface SpineEffectMaterial {
@@ -662,53 +706,53 @@ export interface BullteData {
   /**子弹编号 */
   bullet_id: number,
   /**子弹名称 */
-    bullet_name: string,
-    /**关联英雄id */
-    hero_id: number,
-    /**关联英雄名称 */
-    hero_name: string,
-    /**弹道类型(1直线2抛射3穿透4追踪) */
-    bullet_type: number,
-    /**基础伤害 */
-    base_damage: number,
-    /**飞行速度(像素/秒) */
-    fly_speed: number,
-    /**单次发射数量 */
-    proj_count: number,
-    /**攻击目标上限 */
-    max_targets: number,
-    /**溅射范围(像素) */
-    splash_radius: number,
-    /**溅射伤害系数(%) */
-    splash_dmg_pct: number,
-    /**穿透目标数 */
-    pierce_count: number,
-    /**特性编号(见图鉴) */
-    effect_type: number,
-    /**特性名称 */
-    effect_name: string,
-    /**命中附带特性(精确机制描述) */
-    effect_desc: string,
-    /**特性数值 */
-    effect_value: number,
-    /**数值单位 */
-    effect_unit: string,
-    /**特性持续时间(秒) */
-    effect_duration: number,
-    /**触发概率(%) */
-    effect_trigger_chance: number,
-    /**作用对象 */
-    effect_target: string,
-    /**可叠加层数上限 */
-    effect_stack_max: number,
-    /**互斥/共存规则 */
-    effect_exclusive: string,
-    /**子弹贴图 */
-    ui_spine: string,
-    /**命中特效 */
-    hit_vfx: string,
-    /**命中音效 */
-    hit_sound: string,
-    /**设计说明 */
-    remark: string
+  bullet_name: string,
+  /**关联英雄id */
+  hero_id: number,
+  /**关联英雄名称 */
+  hero_name: string,
+  /**弹道类型(1直线2抛射3穿透4追踪) */
+  bullet_type: number,
+  /**基础伤害 */
+  base_damage: number,
+  /**飞行速度(像素/秒) */
+  fly_speed: number,
+  /**单次发射数量 */
+  proj_count: number,
+  /**攻击目标上限 */
+  max_targets: number,
+  /**溅射范围(像素) */
+  splash_radius: number,
+  /**溅射伤害系数(%) */
+  splash_dmg_pct: number,
+  /**穿透目标数 */
+  pierce_count: number,
+  /**特性编号(见图鉴) */
+  effect_type: number,
+  /**特性名称 */
+  effect_name: string,
+  /**命中附带特性(精确机制描述) */
+  effect_desc: string,
+  /**特性数值 */
+  effect_value: number,
+  /**数值单位 */
+  effect_unit: string,
+  /**特性持续时间(秒) */
+  effect_duration: number,
+  /**触发概率(%) */
+  effect_trigger_chance: number,
+  /**作用对象 */
+  effect_target: string,
+  /**可叠加层数上限 */
+  effect_stack_max: number,
+  /**互斥/共存规则 */
+  effect_exclusive: string,
+  /**子弹贴图 */
+  ui_spine: string,
+  /**命中特效 */
+  hit_vfx: string,
+  /**命中音效 */
+  hit_sound: string,
+  /**设计说明 */
+  remark: string
 }

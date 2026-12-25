@@ -1,5 +1,5 @@
 import { _decorator, Color, Component, find, Graphics, Node, sp, UITransform } from 'cc';
-import { IsCeshi, MyPawn, PawnConfig } from './GameModel';
+import { IsCeshi, MyPawn } from './GameModel';
 import { PawnMsgType } from './GameMsgEnum';
 import { PawnAttackNamneType, PawnModel } from './PawnModel';
 
@@ -55,8 +55,8 @@ export class xbitem extends Component {
     this.bulletParent = bulletParent;
     if (this.bulletParent) PawnModel.Self().setRemoteAttackParent(this.bulletParent);
     this.refresh();
-    const config = PawnConfig[pawn.type];
-    if (this.lg && config) PawnModel.Self().bindPawnView(pawn, this.lg, config.spinename);
+    const heroData = PawnModel.Self().getPawnHeroDataData(pawn.type);
+    if (this.lg && heroData) PawnModel.Self().bindPawnView(pawn, this.lg, heroData.spinename);
   }
 
   /** 刷新显示层信息。 */

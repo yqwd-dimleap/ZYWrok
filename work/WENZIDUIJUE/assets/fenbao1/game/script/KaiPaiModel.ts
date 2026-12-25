@@ -1,7 +1,7 @@
 import { _decorator, SpriteFrame } from 'cc';
 import BaseModel from 'db://assets/script/Base/BaseModel';
-import { PawnCampType, PawnZType } from './PawnModel';
-import { GameModel, PawnConfig, DRAFT_OFFER_SIZE, DraftEffectType } from './GameModel';
+import { PawnCampType, PawnModel, PawnZType } from './PawnModel';
+import { GameModel, DRAFT_OFFER_SIZE, DraftEffectType } from './GameModel';
 import { LoginData, LoginJsonData } from 'db://assets/login/script/LoginData';
 import ResMgr, { BundleType } from 'db://assets/script/Message/ResMgr';
 
@@ -269,11 +269,13 @@ export class KaiPaiModel extends BaseModel {
 
   /** 获取兵种显示名 */
   public typeName(type: number): string {
-    return PawnConfig[type] ? PawnConfig[type].name : '';
+    const data = PawnModel.Self().getPawnHeroDataData(type);
+    return data ? data.name : '';
   }
   /** 获取兵种图标 */
   public typeImg(type: number): string {
-    return PawnConfig[type] ? PawnConfig[type].img : '';
+    const data = PawnModel.Self().getPawnHeroDataData(type);
+    return data ? data.img : '';
   }
 
   /** target_hero_id（1=刀/2=盾/3=弓/4=骑）→ PawnZType（dao=0/dunpai=1/qi=2/gong=3） */

@@ -144,6 +144,8 @@ export interface MyPawn {
 /** 统一测试绘制开关：战斗格子、子弹范围和单位碰撞范围。 */
 export const IsCeshi = false;
 export const GameGridSize = 50;
+/** 战斗单位默认碰撞半径（像素） */
+const PAWN_COLLISION_RADIUS = 20;
 /** 单排战斗单元数量上限（DraftShowdown 实测：11） */
 export let MAX_UNITS_PER_ROW = 11;
 /** 最大排数（DraftShowdown 实测：10） */
@@ -166,13 +168,6 @@ export const DraftEffectType = {
   MultiplyUpgrade: 4,
 } as const;
 
-export const PawnConfig: Record<number, { name: string; hp: number; atk: number; attackType: PawnAttackType; remoteBulletId: string; atkRange: number; moveSpeed: number; atkInterval: number; radius: number; img: string; spinename: string }> = {
-  [PawnZType.dao]: { name: '刀兵', hp: 110, atk: 15, attackType: PawnAttackType.melee, remoteBulletId: '', atkRange: 10, moveSpeed: 0.5, atkInterval: 1.0, radius: 20, img: 'bing_0', spinename: 'B_zu' },
-  [PawnZType.dunpai]: { name: '盾兵', hp: 300, atk: 23, attackType: PawnAttackType.melee, remoteBulletId: '', atkRange: 10, moveSpeed: 0.5, atkInterval: 1.4, radius: 20, img: 'bing_1', spinename: 'B_dun' },
-  [PawnZType.qi]: { name: '骑兵', hp: 220, atk: 28, attackType: PawnAttackType.melee, remoteBulletId: '', atkRange: 10, moveSpeed: 0.8, atkInterval: 1.0, radius: 20, img: 'bing_2', spinename: 'B_qi' },
-  [PawnZType.gong]: { name: '弓兵', hp: 70, atk: 31, attackType: PawnAttackType.remote, remoteBulletId: 'B_gong_tx', atkRange: 350, moveSpeed: 0.2, atkInterval: 1.2, radius: 20, img: 'bing_3', spinename: 'B_gong' },
-  [PawnZType.cike]: { name: '刺客', hp: 150, atk: 30, attackType: PawnAttackType.melee, remoteBulletId: '', atkRange: 10, moveSpeed: 0.6, atkInterval: 0.9, radius: 20, img: 'bing_4', spinename: 'B_cike' },
-};
 /** 前排优先/生成优先级：骑兵 > 盾兵 > 刀兵 >  刺客 > 弓兵 */
 export const AheadPriority: number[] = [PawnZType.qi,PawnZType.dunpai, PawnZType.dao, PawnZType.cike, PawnZType.gong];
 
@@ -256,19 +251,24 @@ export class GameModel extends BaseModel {
   public createPawn(camp: number, type: number, level: number, pos: Vec3, targetHeroId?: number): MyPawn {
     const sd = camp === PawnCampType.my ? this.squadMy : this.squadEn;
     const tHeroId = targetHeroId !== undefined ? targetHeroId : (sd && sd.targetHeroIds[type] !== undefined ? sd.targetHeroIds[type] : type);
-    const cfg = PawnConfig[type];
-    const hpMax = cfg.hp + level * 10;
+    const pawnModel = PawnModel.Self();
+    const heroData = pawnModel.getPawnHeroDataData(type);
+    if (!heroData) throw new Error("未找到兵种配置: " + type);
+    const attackType = heroData.attack_tier === 2 ? PawnAttackType.remote : PawnAttackType.melee;
+    const bulletData = heroData.bullet_id > 0 ? pawnModel.getBulletDataData(heroData.bullet_id) : null;
+    if (attackType === PawnAttackType.remote && !bulletData) throw new Error("未找到子弹配置: " + heroData.bullet_id);
+    const hpMax = heroData.hp + level * 10;
     return {
       camp, type, level,
       targetHeroId: tHeroId,
       hpMax, hp: hpMax,
-      atk: cfg.atk + level * 5,
-      attackType: cfg.attackType,
-      remoteBulletId: cfg.remoteBulletId,
-      atkRange: cfg.atkRange,
-      moveSpeed: cfg.moveSpeed,
-      atkInterval: cfg.atkInterval,
-      radius: cfg.radius,
+      atk: heroData.attack + level * 5,
+      attackType,
+      remoteBulletId: bulletData ? bulletData.ui_spine : "",
+      atkRange: heroData.attack_range_px,
+      moveSpeed: heroData.move_speed_px_s,
+      atkInterval: 1 / heroData.attack_rate_s,
+      radius: PAWN_COLLISION_RADIUS,
       collisionLayer: 1,
       pos: pos.clone(),
       alive: true,
@@ -284,7 +284,6 @@ export class GameModel extends BaseModel {
       viewKey: "",
     };
   }
-
   public totalgrid: { x: number; y: number; iscreator: boolean; }[][] = [];
   public mapWidth = 0;
   public mapHeight = 0;
@@ -472,13 +471,14 @@ export class GameModel extends BaseModel {
   public upgradeUnitTypeImmediate(camp: number, type: number, hpPct: number = 0, atkPct: number = 0): void {
     const sd = camp === PawnCampType.my ? this.squadMy : this.squadEn;
     const level = sd.unitLevel[type] || 0;
+    const heroData = PawnModel.Self().getPawnHeroDataData(type);
+    if (!heroData) throw new Error("未找到兵种配置: " + type);
     for (const u of sd.units) {
       if (!u.alive || u.type !== type) continue;
-      const cfg = PawnConfig[type];
       u.level = level;
       // 基础属性 = 兵种基础 + 等级成长；强化卡再叠加百分比
-      u.hpMax = Math.floor((cfg.hp + level * 10) * (1 + hpPct / 100));
-      u.atk = Math.floor((cfg.atk + level * 5) * (1 + atkPct / 100));
+      u.hpMax = Math.floor((heroData.hp + level * 10) * (1 + hpPct / 100));
+      u.atk = Math.floor((heroData.attack + level * 5) * (1 + atkPct / 100));
       u.hp = u.hpMax;
       if (u.view) {
         u.view.emit(PawnMsgType.hp, u);
